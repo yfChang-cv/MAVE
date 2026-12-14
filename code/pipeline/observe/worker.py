@@ -5,12 +5,12 @@
 
 Same stages and outputs as run.prepare_one (pipeline/fuse → pack.py), but fuse and its three
 pipeline runs (base, world, final) happen inside this process instead of one new process each, so DA3, SAM 3,
-SAM 3D Body, Pi3, Mask2Former, RT-DETR and DINOv2 load once per worker (about 85 s) instead of up to
+SAM 3D Body, Mask2Former, RT-DETR and DINOv2 load once per worker (about 85 s) instead of up to
 three times per video. Videos are claimed through ROOT/<name>/.claim, so several workers share one list.
 
 solve.install() patches core / detectors functions for every run; the patches would pile up in
 one process. So every module of the pipeline is snapshotted right after import (before any patch), and restored
-before each run; the model caches (_MODELS, _PI3, _SEGMENTER ...) are kept across videos.
+before each run; the model caches (_MODELS, _SEGMENTER ...) are kept across videos.
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ PIPELINE = HERE / "perception"
 TOOLS = PIPELINE / "fuse" / "tools"
 for path in (PIPELINE / "fuse", TOOLS, PIPELINE / "core", PIPELINE):
     sys.path.insert(0, str(path))
-KEEP = {"_MODELS", "_PI3", "_SEGMENTER", "_MODEL"}  # model caches: loaded once, kept across videos
+KEEP = {"_MODELS", "_SEGMENTER", "_MODEL"}  # model caches: loaded once, kept across videos
 
 
 def now() -> str:
@@ -72,12 +72,11 @@ def load_models() -> dict:
     import torch
 
     import people
-    import scene_eval
     import scene_objects
     import detectors as v2
 
     times = {}
-    for name, load in (("DA3", v2.da3), ("SAM 3", people.sam3), ("SAM 3D Body", people.body), ("Pi3", scene_eval.pi3),
+    for name, load in (("DA3", v2.da3), ("SAM 3", people.sam3), ("SAM 3D Body", people.body),
                        ("Mask2Former", scene_objects.segmenter), ("RT-DETR", v2.detr), ("DINOv2", v2.dino)):
         tick = time.time()
         load()

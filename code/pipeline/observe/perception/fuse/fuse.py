@@ -7,10 +7,10 @@ Stages (named by what they do; where each comes from in brackets):
 
 1. perception + world solve [core models and solve, through the
    pplagent runner run.sh]: DA3 cameras and depth, SAM 3 people and
-   vehicles, SAM 3D Body, Mask2Former, Pi3 (scoring only); scale, gravity,
-   floor, people, vehicles. No render.
+   vehicles, SAM 3D Body, Mask2Former; scale, gravity, floor, people,
+   vehicles. No render.
 2. people / world fixes [pplagent triage, rules]: the sure track and gravity
-   edits; one refit, kept only if scene F and front hold.
+   edits; one refit, kept only if scene F and front hold (vs DA3).
 3. scene construction [new, scene_fuse.py]: structure (floor, platforms,
    walls rebuilt as slabs with openings, ceiling, parked cars), then objects
    (Mask2Former instances + the agent's list → templates, verified, each

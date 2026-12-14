@@ -2,9 +2,9 @@
 """Target video in, white model out (v5): v4 plus edits an agent (or a user) makes to its results.
 
 v5 does not change v4's code. It runs v4 from v4's cache (DA3, SAM 3 tracks,
-SAM 3D Body bodies, Pi3 reference: no model is re-run except Mask2Former) and
-applies a list of edits at the points where v4 makes the decisions that go
-wrong (see AGENT_CARD.md for the failure table):
+SAM 3D Body bodies: no model is re-run except Mask2Former) and applies a list
+of edits at the points where v4 makes the decisions that go wrong
+(see AGENT_CARD.md for the failure table):
 
   track edits (before the fit)   drop_track, cut_frames, merge_tracks
   world edits (in the fit)       gravity, separate, floor, depth_factor

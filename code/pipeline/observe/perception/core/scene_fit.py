@@ -7,11 +7,10 @@ some shots and wrong for others. Here every proposal goes into one pool and
 one objective chooses among them, over every fit view at once:
 
 - each pixel whose rendered depth (first hit of the chosen shapes and the
-  floor) matches what the camera saw earns its weight: 1 where DA3 and Pi3
-  agree, less where only DA3 vouches for it;
+  floor) matches what the camera saw earns its weight from DA3 confidence
+  (optional trusted masks can down-weight pixels; default is all equal);
 - each pixel where a shape stands in front of what the camera saw costs
-  twice its weight, the same agreement weighting (a shape that is not there
-  hides what is behind it);
+  twice its weight (a shape that is not there hides what is behind it);
 - each pixel of a visible person with a shape in front of it costs
   HIDE_PENALTY: the source shows that person. "In front" is measured against
   the doll as well (the solve may stand it a little deeper than DA3 sees the
@@ -54,7 +53,7 @@ import numpy as np
 # Rays every FIT_STEP-th pixel each way, on at most FIT_VIEWS keyframes.
 FIT_STEP = 4
 FIT_VIEWS = 24
-# Weight of a matched pixel only DA3 vouches for (DA3 and Pi3 agreeing: 1).
+# Weight of a matched pixel outside an optional trusted mask (trusted / default: 1).
 SINGLE_WEIGHT = 0.3
 # A shape in front of what was seen costs this many times the pixel's weight.
 FRONT_WEIGHT = 2.0

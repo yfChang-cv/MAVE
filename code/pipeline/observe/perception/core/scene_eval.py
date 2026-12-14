@@ -1,12 +1,7 @@
-"""Score a shot's static scene against what the camera saw, with no ground truth.
+"""Score a shot's static scene against DA3 depth on keyframes (no second depth model).
 
-The scene is built from DA3 depth on keyframes, so DA3 alone cannot judge
-it. Pi3, a different reconstruction model, runs on keyframes and on frames
-between them, brought to the scene's metres with one scale per shot fitted
-against DA3. The two disagree on a fair share of pixels (each has its own
-errors), so the main score uses only keyframe pixels where they agree:
-geometry two models vouch for. The white model (its boxes, cylinders and the
-floor plane) is ray cast from each frame's camera and compared pixel by pixel:
+The white model (boxes, cylinders and the floor plane) is ray cast from each
+keyframe's camera and compared pixel by pixel to DA3:
 
 - precision: of the pixels where the model shows a surface, the share at the
   reference depth (within tau = max(0.15 m, 8 %));
@@ -15,81 +10,24 @@ floor plane) is ray cast from each frame's camera and compared pixel by pixel:
   ceiling) and objects by Mask2Former labels;
 - front: of the model's pixels, the share with a surface in front of what the
   camera saw (something that is not there; it hides what is behind);
-- hidden: of the person pixels, the share the scene covers;
-- ceiling: how often DA3 itself agrees with Pi3 on keyframes, the most
-  recall any scene built from DA3 can reach;
-- fit: the same scores against all of DA3 on keyframes (what the shapes miss
-  of the depth they were built from); pi3: against Pi3 alone between keyframes.
+- hidden: of the person pixels, the share the scene covers.
+
 Static pixels: no people, sky or depth edges, confident, nearer than the range
 the scene is built for. Plus counts of the shapes themselves.
+
+This is an internal fit check for observe / fuse. Official quality numbers for
+the paper live in MAVEBench (`code/eval`), not here.
 """
 
 from __future__ import annotations
 
 import os
-import sys
 from pathlib import Path
 
 import numpy as np
 
-# Paths come from env.sh (or the environment); no machine-local defaults here.
-PI3_SRC = os.environ.get("PI3_SRC", "")
-PI3_CKPT = os.environ.get("PI3_CKPT", "")
-# Frames scored per shot, and keyframes used to fit the reference's scale.
-EVAL_FRAMES = 24
-SCALE_FRAMES = 24
-PI3_PIXELS = 255000
-
 SKIP = {"sky", "person", "animal"}
 KINDS = ("ground", "structure", "objects")
-
-_PI3 = None
-
-
-def pi3():
-    global _PI3
-    if _PI3 is None:
-        import torch
-        from safetensors.torch import load_file
-
-        if PI3_SRC not in sys.path:
-            sys.path.insert(0, PI3_SRC)
-        from pi3.models.pi3 import Pi3
-
-        model = Pi3().to("cuda").eval()
-        model.load_state_dict(load_file(PI3_CKPT))
-        _PI3 = model
-    return _PI3
-
-
-def eval_frames(count: int, keys: list[int]) -> list[int]:
-    """Frames to score: between keyframes when there are any, else keyframes."""
-    between = sorted(set(range(count)) - set(keys))
-    pool = between if len(between) >= 8 else list(range(count))
-    picks = np.linspace(0, len(pool) - 1, min(EVAL_FRAMES, len(pool))).round().astype(int)
-    return sorted({pool[i] for i in picks})
-
-
-def reference(frames: np.ndarray, keys: list[int], picks: list[int]) -> dict:
-    """Pi3 range per pixel (distance from the camera, so its own focal length
-    does not matter) on the scored frames and some keyframes, unscaled."""
-    import cv2
-    import torch
-
-    scale_keys = [keys[i] for i in np.linspace(0, len(keys) - 1, min(SCALE_FRAMES, len(keys))).round().astype(int)]
-    order = sorted(set(picks) | set(scale_keys))
-    height, width = frames.shape[1:3]
-    factor = (PI3_PIXELS / (height * width)) ** 0.5
-    h, w = max(14, int(height * factor) // 14 * 14), max(14, int(width * factor) // 14 * 14)
-    batch = np.stack([cv2.resize(frames[i], (w, h), interpolation=cv2.INTER_AREA) for i in order])
-    images = torch.tensor(batch, device="cuda").permute(0, 3, 1, 2).float()[None] / 255.0
-    with torch.no_grad(), torch.amp.autocast("cuda", dtype=torch.bfloat16):
-        result = pi3()(images)
-    points = result["local_points"][0].float()
-    distance = points.norm(dim=-1).cpu().numpy()
-    conf = torch.sigmoid(result["conf"][0, ..., 0].float()).cpu().numpy()
-    torch.cuda.empty_cache()
-    return {"frames": order, "picks": list(picks), "range": distance.astype(np.float32), "conf": conf.astype(np.float32)}
 
 
 def unpack(packed: np.ndarray, height: int, width: int, size: tuple[int, int]) -> np.ndarray:
@@ -98,17 +36,6 @@ def unpack(packed: np.ndarray, height: int, width: int, size: tuple[int, int]) -
     eval_size = (320, int(round(height * 320 / width)))
     mask = np.unpackbits(packed)[: eval_size[0] * eval_size[1]].reshape(eval_size[1], eval_size[0])
     return cv2.resize(mask, (size[1], size[0]), interpolation=cv2.INTER_NEAREST).astype(bool)
-
-
-def to_depth(distance: np.ndarray, K: np.ndarray, size: tuple[int, int]) -> np.ndarray:
-    """Range from Pi3's grid to z-depth on the scene's pixel grid, through the scene's intrinsics."""
-    import cv2
-
-    height, width = size
-    distance = cv2.resize(distance, (width, height), interpolation=cv2.INTER_NEAREST)
-    vs, us = np.mgrid[0:height, 0:width]
-    norm = np.sqrt(((us - K[0, 2]) / K[0, 0]) ** 2 + ((vs - K[1, 2]) / K[1, 1]) ** 2 + 1.0)
-    return distance / norm
 
 
 def floating_shapes(primitives: list[dict], shape_parts) -> int:
@@ -133,45 +60,14 @@ def tolerance(d):
     return np.maximum(0.15, 0.08 * d)
 
 
-def reference_scale(ref: dict, depth: np.ndarray, Ks: np.ndarray, keys: list[int], key_masks: np.ndarray) -> tuple[float, list]:
-    """One scale for Pi3, from keyframes where DA3 is static and confident; and the (DA3, Pi3) pairs it came from."""
-    height, width = depth.shape[1:]
-    position = {frame: view for view, frame in enumerate(keys)}
-    index = {frame: i for i, frame in enumerate(ref["frames"])}
-    ratios, pairs = [], []
-    for frame in ref["frames"]:
-        if frame not in position:
-            continue
-        view = position[frame]
-        r = to_depth(ref["range"][index[frame]], Ks[view], (height, width))
-        ok = key_masks[view] & (r > 0.05)
-        if ok.sum() > 100:
-            ratios.append(np.median(depth[view][ok] / r[ok]))
-            pairs.append((depth[view][ok], r[ok]))
-    return (float(np.median(ratios)) if ratios else 0.0), pairs
-
-
-def agreement(ref: dict, depth: np.ndarray, Ks: np.ndarray, keys: list[int], key_masks: np.ndarray) -> dict:
-    """Per keyframe that Pi3 saw: pixels where DA3 and Pi3 agree (what the scene fit trusts most)."""
-    scale, _ = reference_scale(ref, depth, Ks, keys, key_masks)
-    if not scale:
-        return {}
-    height, width = depth.shape[1:]
-    index = {frame: i for i, frame in enumerate(ref["frames"])}
-    out = {}
-    for view, frame in enumerate(keys):
-        if frame in index:
-            pi3 = to_depth(ref["range"][index[frame]], Ks[view], (height, width)) * scale
-            out[view] = np.abs(depth[view] - pi3) < tolerance(depth[view])
-    return out
-
-
-def evaluate_scene(primitives: list[dict], frames: np.ndarray, keys: list[int], ref: dict, depth: np.ndarray,
+def evaluate_scene(primitives: list[dict], frames: np.ndarray, keys: list[int], depth: np.ndarray,
                    conf: np.ndarray, key_masks: np.ndarray, Ks: np.ndarray, frame_K: np.ndarray, cams: np.ndarray,
                    tracks: dict, max_range: float, floor: dict | float = 0.0) -> dict:
-    """Scores of one shot's scene. depth/conf/key_masks are DA3 (in metres) and the
-    static masks on keyframes; frame_K is per frame at DA3 resolution, cams per frame."""
-    import cv2
+    """Scores of one shot's scene against DA3 on keyframes.
+
+    depth/conf/key_masks are DA3 (in metres) and the static masks on keyframes;
+    frame_K is per frame at DA3 resolution, cams per frame.
+    """
     import torch
     from scipy import ndimage
 
@@ -181,25 +77,9 @@ def evaluate_scene(primitives: list[dict], frames: np.ndarray, keys: list[int], 
     height, width = depth.shape[1:]
     image_h, image_w = frames.shape[1:3]
     position = {frame: view for view, frame in enumerate(keys)}
-    index = {frame: i for i, frame in enumerate(ref["frames"])}
 
-    scale, pairs = reference_scale(ref, depth, Ks, keys, key_masks)
-    if not scale:
-        return {}
-    ceiling = float(np.mean(np.concatenate([np.abs(d - scale * r) < tolerance(d) for d, r in pairs])))
-
-    picks = ref["picks"]
-
-    def pi3_depth(frame):
-        return to_depth(ref["range"][index[frame]], frame_K[frame], (height, width)) * scale
-
-    pi3_views = [(frame, pi3_depth(frame), cv2.resize(ref["conf"][index[frame]], (width, height), interpolation=cv2.INTER_NEAREST), None)
-                 for frame in picks]
     fit_keys = [keys[i] for i in np.linspace(0, len(keys) - 1, min(12, len(keys))).round().astype(int)]
     da3_views = [(frame, depth[position[frame]], conf[position[frame]], None) for frame in fit_keys]
-    agreed_views = [(frame, depth[position[frame]], conf[position[frame]],
-                     np.abs(depth[position[frame]] - pi3_depth(frame)) < tolerance(depth[position[frame]]))
-                    for frame in ref["frames"] if frame in position]
     # The floor plane, tilted or not: z = h + sx (x - cx) + sy (y - cy).
     if not isinstance(floor, dict):
         floor = {"z": float(floor), "slope": [0.0, 0.0], "pivot": [0.0, 0.0]}
@@ -298,16 +178,9 @@ def evaluate_scene(primitives: list[dict], frames: np.ndarray, keys: list[int], 
                          for name, n in sorted(front_by.items(), key=lambda item: -item[1])[:4]},
         }
 
-    # Main score: keyframes, on the pixels where DA3 and Pi3 agree (geometry
-    # two different models vouch for). Diagnostics: all of DA3 (what the shapes
-    # miss of the depth they were built from) and Pi3 alone between keyframes.
-    out = score(agreed_views, "agreed")
-    out["fit"] = score(da3_views, "da3")
-    out["pi3"] = score(pi3_views, "pi3")
+    out = score(da3_views, "da3")
     out.update({
-        "ceiling": round(ceiling, 3),
-        "frames": len(picks),
-        "ref_scale": round(scale, 4),
+        "frames": len(fit_keys),
         "shapes": len(primitives),
         "wall_pieces": sum(p.get("category") in {"wall", "building"} for p in primitives),
         "floating": floating_shapes(primitives, shape_parts),

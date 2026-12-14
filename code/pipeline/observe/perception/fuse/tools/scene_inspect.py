@@ -342,7 +342,7 @@ def main() -> None:
         scene = shot.get("scene_eval", {})
         lines += [f"## shot {number}: frames {shot['start']}-{shot['end']} ({shot['frames']} frames)", "",
                   "people: " + json.dumps({k: shot.get("eval", {}).get(k) for k in ("iou", "hit", "free")}),
-                  "scene: " + json.dumps({k: scene.get(k) for k in ("f", "precision", "recall", "front", "hidden", "shapes", "ceiling")}),
+                  "scene: " + json.dumps({k: scene.get(k) for k in ("f", "precision", "recall", "front", "hidden", "shapes")}),
                   "world: " + json.dumps({k: shot.get(k) for k in ("up", "up_tilt_deg", "ground", "ground_up_deg", "world_scale",
                                                                   "camera_height_m", "camera_travel_m", "camera_turn_deg")}),
                   f"floor: {json.dumps(payload.get('floor'))}", "",

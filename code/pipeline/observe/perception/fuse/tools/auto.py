@@ -7,7 +7,7 @@ No agent. Starts from the pipeline's baseline run (run.sh, inspected) and:
 
 A. people / world: the triage's track edits that are sure (a track with two
    or more strong signals → drop; jumps → cut) plus the gravity pin. All at
-   once in one refit without render; kept if scene F (v4's, against DA3 + Pi3)
+   once in one refit without render; kept if scene F (v4's, against DA3)
    does not drop by more than 0.01 and front does not rise by more than 0.01.
    Otherwise each edit is tried alone (in parallel, one GPU each) and the ones
    that pass are kept together.

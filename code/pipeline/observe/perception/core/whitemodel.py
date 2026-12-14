@@ -2,10 +2,9 @@
 """Target video in, white model out (v4): v3's people, a scene built to be scored.
 
 v4 starts from v3 (pipeline_v3, frozen) and works on the scene. Each shot's
-scene is now scored against an independent reconstruction (scene_eval.py:
-depth precision / recall against Pi3 on frames between the keyframes, people
-the scene hides, shape counts), so scene changes are measured like the people
-were in v3.
+scene is scored against DA3 depth on keyframes (scene_eval.py: precision /
+recall / front / hidden), so observe / fuse can keep or reject edits. Official
+numbers for the paper are MAVEBench (`code/eval`), not this internal check.
 
 v3's notes follow.
 
@@ -784,7 +783,7 @@ def fit_shot(frames: np.ndarray, fps: float, name: str) -> tuple[dict, list[dict
     from scipy import ndimage
     from scipy.spatial.transform import Rotation
 
-    from scene_eval import agreement, eval_frames, evaluate_scene, reference
+    from scene_eval import evaluate_scene
     from scene import build_scene
     from scene_objects import segment_views
 
@@ -806,11 +805,6 @@ def fit_shot(frames: np.ndarray, fps: float, name: str) -> tuple[dict, list[dict
     else:
         observed = cached
     depth, conf, c2w, Ks, tracks = (observed[key] for key in ("depth", "conf", "c2w", "Ks", "tracks"))
-    ref = observe_cache(f"{name}_ref")
-    if ref is None:
-        ref = reference(frames, keys, eval_frames(count, keys))
-        lap("reference")
-        observe_cache(f"{name}_ref", ref)
     c2w = c2w.copy()
     proc_h, proc_w = depth.shape[1:]
     cams, frame_K = frame_cameras(c2w, Ks, keys, count, (proc_w / image_w, proc_h / image_h))
@@ -934,17 +928,16 @@ def fit_shot(frames: np.ndarray, fps: float, name: str) -> tuple[dict, list[dict
 
     # The scene comes last: every piece is checked against the views and the bodies.
     solid = v2.tsdf_volume(depth, masks, weights, Ks, key_cams, low, high, voxel)
-    # Where DA3 and Pi3 agree: what the scene fit trusts most (v4r7).
-    trusted = agreement(ref, depth, Ks, keys, masks)
     # How deep each doll stands on its person's pixels: at DA3's depth there (place_people_on_da3).
     doll_depth = np.zeros(depth.shape, dtype=np.float32)
     for track in tracks.values():
         for frame, mask in track["key_masks"].items():
             view = position[frame]
             doll_depth[view][mask] = np.maximum(doll_depth[view][mask], depth[view][mask])
+    # Scene fit trusts DA3 on all keyframes equally (no second depth model).
     primitives, categories, scene_check = build_scene(
         [frames[index] for index in keys], depth, conf, masks, people_masks, Ks, key_cams, segments, solid, low, voxel,
-        v2.blockout_primitives, bodies, trusted, doll_depth)
+        v2.blockout_primitives, bodies, None, doll_depth)
     lap("scene")
     proc_K = frame_K.copy()
     proc_K[:, 0] *= proc_w / image_w
@@ -952,7 +945,7 @@ def fit_shot(frames: np.ndarray, fps: float, name: str) -> tuple[dict, list[dict
     os.environ["SCENE_EVAL_NAME"] = name
     floor_z = scene_check.get("floor_z", 0.0)
     floor_plane = scene_check.get("floor") or {"z": floor_z, "slope": [0.0, 0.0], "pivot": [0.0, 0.0]}
-    scene_eval = evaluate_scene(primitives, frames, keys, ref, depth, conf, masks, Ks, proc_K, cams, tracks, max_range, floor_plane)
+    scene_eval = evaluate_scene(primitives, frames, keys, depth, conf, masks, Ks, proc_K, cams, tracks, max_range, floor_plane)
     lap("scene_eval")
 
     out_w, out_h = image_w - image_w % 2, image_h - image_h % 2

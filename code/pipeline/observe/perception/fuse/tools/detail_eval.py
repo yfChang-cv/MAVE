@@ -170,7 +170,7 @@ def score(geo: dict, primitives: list[dict], floor: dict, every: int = 3) -> tup
     right_maps, owner_maps = [], []
     # Per shape: pixels where it stands in front of what the video sees (by more than max(0.15 m, 8 %)).
     ahead = np.zeros(len(primitives) + 1)
-    # Depth agreement with DA3 (render-free stand-in for scene_eval's F against DA3 + Pi3): within max(0.15 m, 8 %).
+    # Depth agreement with DA3 (render-free stand-in for scene_eval's F): within max(0.15 m, 8 %).
     near_total = front_total = hit_total = 0
     for view in range(0, len(geo["keys"]), every):
         points = geo["points"][view].astype(np.float64)

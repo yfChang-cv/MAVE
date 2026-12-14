@@ -761,8 +761,9 @@ def build_scene(
 
     depth/conf/masks/people_masks are per keyframe at DA3 resolution; masks are
     the static pixels (for proposals), people_masks every tracked person;
-    trusted, per keyframe Pi3 saw, the pixels where DA3 and Pi3 agree;
-    doll_depth, per keyframe, how deep the dolls stand on their people's pixels.
+    trusted, optional per-keyframe mask of preferred depth pixels (unused when
+    None: all DA3 views equal weight); doll_depth, per keyframe, how deep the
+    dolls stand on their people's pixels.
     V4_SCENE=rules keeps v4r6's per-shape thresholds (for comparison); the
     default is the global fit (build_scene_fit).
     """

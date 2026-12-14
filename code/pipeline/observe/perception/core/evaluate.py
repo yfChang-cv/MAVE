@@ -112,14 +112,10 @@ def evaluate_video(video_dir: Path) -> dict:
     if scene:
         weights = np.array([frames for _, frames in scene], dtype=float)
         report["eval"]["scene"] = {}
-        for key in ("f", "precision", "recall", "front", "hidden", "ceiling"):
+        for key in ("f", "precision", "recall", "front", "hidden"):
             pairs = [(item[key], w) for (item, _), w in zip(scene, weights) if item.get(key) is not None]
             if pairs:
                 report["eval"]["scene"][key] = round(float(np.average([v for v, _ in pairs], weights=[w for _, w in pairs])), 3)
-        for part in ("fit", "pi3"):
-            pairs = [(item[part]["f"], w) for (item, _), w in zip(scene, weights) if item.get(part)]
-            if pairs:
-                report["eval"]["scene"][f"{part}_f"] = round(float(np.average([v for v, _ in pairs], weights=[w for _, w in pairs])), 3)
         report["eval"]["scene"]["shapes"] = int(sum(item["shapes"] for item, _ in scene))
     report_path.write_text(json.dumps(report, indent=2))
     return report.get("eval", {})

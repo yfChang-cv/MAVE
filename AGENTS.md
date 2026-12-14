@@ -46,7 +46,16 @@ python -c "import torch,cv2,transformers,yaml; print(torch.__version__, torch.cu
 Blender has its own Python — do not install `bpy` into `whitebox`.  
 Put `blender` on `PATH` or set `BLENDER=` / `paths.yaml` → `blender_real`.
 
-**Observe** (Metric Observation) also needs local perception checkpoints; copy `env.sh.example` and fill the `DA3_*` / `SAM3_*` / … paths there. Agent / eval on prepared `scene.blend` or `prepare_data` do **not** need those weights.
+**Observe** (Metric Observation) also needs local perception checkpoints; copy `env.sh.example` and fill these paths (worker loads six models). Agent / eval on prepared `scene.blend` or `prepare_data` do **not** need those weights.
+
+| Env | Model |
+| --- | --- |
+| `DA3_SRC` / `DA3_MODEL` | Depth Anything 3 |
+| `SAM3_MODEL` | SAM 3 (person track) |
+| `BODY_SRC` / `BODY_MODEL` + `DINOV3_SRC` | SAM 3D Body (+ DINOv3 backbone source) |
+| `M2F_MODEL` | Mask2Former (ADE panoptic) |
+| `DETR_MODEL` | RT-DETR (vehicles / extras) |
+| `DINO_MODEL` | DINOv2 (person appearance / identity) |
 
 Do **not** hard-code machine home paths into tracked source. Use `env.sh` / `paths.yaml`.
 
