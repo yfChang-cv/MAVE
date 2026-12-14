@@ -24,9 +24,9 @@ from Film Shots
 
 ## 🔥 News
 
+- **[2026.12]** Code is released (`code/pipeline`, `code/just_agent`, `code/eval`). See [`AGENTS.md`](./AGENTS.md).
 - **[2026.11]** **MAVEBench** is released: annotations ([`yfChang/MAVE`](https://huggingface.co/datasets/yfChang/MAVE)) and gated film media ([`yfChang/MAVE-film`](https://huggingface.co/datasets/yfChang/MAVE-film)).
 - **[2026.11]** Paper is available on [arXiv](https://arxiv.org/abs/2611.22464).
-- **[2026.12]** Code is released (`code/pipeline`, `code/just_agent`, `code/eval`). See [`AGENTS.md`](./AGENTS.md).
 - **[2026.11]** Repository is online. MAVEData-3K will be released later.
 
 ## 📌 Release Status
