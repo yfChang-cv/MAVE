@@ -25,49 +25,42 @@ MAVE/
 
 Detail docs: [`code/pipeline/README.md`](./code/pipeline/README.md) · [`code/eval/README.md`](./code/eval/README.md) · [`code/just_agent/README.md`](./code/just_agent/README.md).
 
-## Prerequisites
+## Reference environment (authors')
 
-| Dependency | Notes |
+| Need | Version |
 | --- | --- |
-| GPU + CUDA driver | Perception + Cycles |
-| Python 3.10+ env | Install `code/pipeline/requirements.txt` (numpy, torch, transformers, …) |
-| **Blender 4.5.x LTS** | On `PATH` or set `BLENDER=` (eval tested with **4.5.14**) |
-| `ffmpeg` | On `PATH` or set `FFMPEG=` |
-| LLM harness CLI | At least one of: `dsh`, `claude`, `codex` (see harness below) |
-| Perception weights | Local checkpoints; paths via `env.sh` (see below) |
+| Python | **3.11** (conda env `whitebox`) |
+| PyTorch | **2.10.0+cu128** + torchvision **0.25.0+cu128** |
+| Other pip | `code/pipeline/requirements.txt` (transformers **5.20.2**, …) |
+| Blender | **4.5.14 LTS** (4.5.x LTS OK) + `ffmpeg` on `PATH` |
+| GPU | NVIDIA, driver OK with CUDA **12.8** wheels |
 
-Do **not** hard-code `/home/...` user paths into tracked source. Use `env.sh` / `paths.yaml` / environment variables.
+```bash
+conda create -y -n whitebox python=3.11 && conda activate whitebox
+pip install torch==2.10.0 torchvision==0.25.0 \
+  --index-url https://download.pytorch.org/whl/cu128
+pip install -r code/pipeline/requirements.txt
+python -c "import torch,cv2,transformers,yaml; print(torch.__version__, torch.cuda.is_available())"
+```
+
+Blender has its own Python — do not install `bpy` into `whitebox`.  
+Put `blender` on `PATH` or set `BLENDER=` / `paths.yaml` → `blender_real`.
+
+**Observe** (Metric Observation) also needs local perception checkpoints; copy `env.sh.example` and fill the `DA3_*` / `SAM3_*` / … paths there. Agent / eval on prepared `scene.blend` or `prepare_data` do **not** need those weights.
+
+Do **not** hard-code machine home paths into tracked source. Use `env.sh` / `paths.yaml`.
 
 ## 1) Machine config (required once)
-
-From repo root:
 
 ```bash
 cp code/pipeline/env.sh.example code/pipeline/env.sh
 cp code/pipeline/shared/paths.yaml.example code/pipeline/shared/paths.yaml
-```
-
-Edit both files for **this machine**:
-
-### `env.sh`
-
-- Set `MAVE_HOME` (or edit `U=`) to your home / data root.
-- Point `WB_ENV` / `WB_PYTHON` at the whitebox conda/venv.
-- Point `BLENDER` at Blender 4.5.
-- Point every `*_MODEL` / `*_SRC` / `*_CKPT` at downloaded weights (DA3, PI3, SAM3, SAM-3D-Body, DETR, DINOv2, ViTPose, Mask2Former, …).
-- Optional: `HF_HOME`, `TORCH_HOME`, CUDA/OptiX cache dirs.
-
-Then:
-
-```bash
+# edit: WB_PYTHON, BLENDER (, observe model paths only if you run observe)
 source code/pipeline/env.sh
-# sanity
-command -v "$WB_PYTHON"
-command -v blender || command -v "$BLENDER"
-"$WB_PYTHON" -c "import torch,cv2,yaml; print('ok', torch.__version__)"
+"$WB_PYTHON" -c "import torch,cv2,yaml; print('ok', torch.__version__, torch.cuda.is_available())"
 ```
 
-`env.sh` and `paths.yaml` are **gitignored**. Ship only the `*.example` files.
+`env.sh` / `paths.yaml` are **gitignored**; only `*.example` ship.
 
 ### `paths.yaml`
 

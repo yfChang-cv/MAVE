@@ -44,7 +44,7 @@ Showcase cases (each has `<case>_mosaic.mp4`):
   r224-orbit-half-left/
   r224-orbit-yard/
 03_person_exo2ego/
-  r224-orbit-yard-left/
+  3_0-18s-ego-man-hands/
   r116-openai-ego-full/
 04_robot_exo2ego/
   robot-cleanup-ego-v1/

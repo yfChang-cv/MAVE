@@ -32,9 +32,16 @@ pipeline/
 
 ## Setup
 
+Full reproducible stack (Python **3.11** + torch **cu128** + Blender **4.5.14** + perception HF ids): **[`AGENTS.md`](../../AGENTS.md)**.
+
 ```bash
-cp code/pipeline/shared/paths.yaml.example code/pipeline/shared/paths.yaml  # if needed
-cp code/pipeline/env.sh.example code/pipeline/env.sh                        # if needed
+# Python (see AGENTS.md for torch cu128 + pinned requirements.txt)
+pip install torch==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cu128
+pip install -r code/pipeline/requirements.txt
+
+cp code/pipeline/shared/paths.yaml.example code/pipeline/shared/paths.yaml
+cp code/pipeline/env.sh.example code/pipeline/env.sh
+# edit model / Blender / python paths, then:
 source code/pipeline/env.sh
 
 cp code/pipeline/config/keys/pipeline/dsh/deepseek-flash.env.example \

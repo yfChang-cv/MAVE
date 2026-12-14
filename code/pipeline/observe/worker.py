@@ -5,7 +5,7 @@
 
 Same stages and outputs as run.prepare_one (pipeline/fuse → pack.py), but fuse and its three
 pipeline runs (base, world, final) happen inside this process instead of one new process each, so DA3, SAM 3,
-SAM 3D Body, Pi3, Mask2Former, ViTPose, RT-DETR and DINOv2 load once per worker (about 85 s) instead of up to
+SAM 3D Body, Pi3, Mask2Former, RT-DETR and DINOv2 load once per worker (about 85 s) instead of up to
 three times per video. Videos are claimed through ROOT/<name>/.claim, so several workers share one list.
 
 solve.install() patches core / detectors functions for every run; the patches would pile up in
@@ -71,7 +71,6 @@ class Snapshot:
 def load_models() -> dict:
     import torch
 
-    import people_pose
     import people
     import scene_eval
     import scene_objects
@@ -79,7 +78,7 @@ def load_models() -> dict:
 
     times = {}
     for name, load in (("DA3", v2.da3), ("SAM 3", people.sam3), ("SAM 3D Body", people.body), ("Pi3", scene_eval.pi3),
-                       ("Mask2Former", scene_objects.segmenter), ("ViTPose", people_pose.model), ("RT-DETR", v2.detr), ("DINOv2", v2.dino)):
+                       ("Mask2Former", scene_objects.segmenter), ("RT-DETR", v2.detr), ("DINOv2", v2.dino)):
         tick = time.time()
         load()
         torch.cuda.synchronize()

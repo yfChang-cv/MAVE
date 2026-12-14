@@ -14,7 +14,7 @@ pretty_name: MAVE-film
 size_categories:
   - n<1K
 extra_gated_heading: "Request access to MAVE film media"
-extra_gated_description: "Film source media is available for non-commercial research only. Requests are reviewed manually. Annotations are public in yfChang/MAVE and do not require this form."
+extra_gated_description: "Film source media is available for non-commercial research only. Requests are reviewed manually. NOTE: requests with unclear Affiliation or Research purpose will be rejected. Annotations are public in yfChang/MAVE and do not require this form."
 extra_gated_button_content: "Agree and request access"
 extra_gated_prompt: |
   You are requesting access to copyrighted film source media distributed for MAVE research.
@@ -35,7 +35,7 @@ extra_gated_fields:
 
 <p align="center">
   <a href="https://yfChang-cv.github.io/MAVE/">
-    <img src="assets/mave.png" width="420" alt="MAVE: Reconstructing Editable 3D Blockouts from Film Shots">
+    <img src="https://huggingface.co/datasets/yfChang/MAVE/resolve/main/assets/mave.png" width="420" alt="MAVE: Reconstructing Editable 3D Blockouts from Film Shots">
   </a>
 </p>
 
@@ -58,11 +58,11 @@ This gated repository hosts **film source clips** used by **MAVEBench** (50 shot
 
 ## Overview
 
-![MAVE pipeline: Metric Observation → Agentic Modeling → Evidence-Based Verification](assets/pipeline.jpg)
+![MAVE pipeline: Metric Observation → Agentic Modeling → Evidence-Based Verification](https://huggingface.co/datasets/yfChang/MAVE/resolve/main/assets/pipeline.jpg)
 
 *MAVE pipeline: Metric Observation → Agentic Modeling → Evidence-Based Verification.*
 
-![R089 keyframe: film frame, people/object annotations, and depth](assets/R089_input_annot_depth.jpg)
+![R089 keyframe: film frame, people/object annotations, and depth](https://huggingface.co/datasets/yfChang/MAVE/resolve/main/assets/R089_input_annot_depth.jpg)
 
 *Example MAVEBench annotations paired with film (R089): film frame, people / object annotations, and depth (left → right). Annotations live in the public sibling repo.*
 
@@ -80,6 +80,8 @@ MAVE-film/
 Paths match `media_index.json` in the public [`yfChang/MAVE`](https://huggingface.co/datasets/yfChang/MAVE) dataset.
 
 ## Access
+
+> **NOTE:** Requests with unclear **Affiliation** or **Research purpose** will be rejected. Please state your institution / organization and a concrete research use case.
 
 1. Fill the request form (name, affiliation, email, research purpose, non-commercial / no-redistribution agreement).
 2. Wait for manual approval.
