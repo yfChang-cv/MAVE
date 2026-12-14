@@ -41,6 +41,14 @@ code/eval/examples/**/whitemodel.mp4
 secrets/
 .huggingface/
 *.pem
+code/pipeline/config/keys/**/*.env
+!code/pipeline/config/keys/**/*.env.example
+
+# machine-local (ship *.example instead)
+code/pipeline/env.sh
+code/pipeline/shared/paths.yaml
+code/pipeline/bin
+code/pipeline/bin/
 
 # mosaic label temps (regenerated locally)
 assets/fonts/_label_tmp/
@@ -48,3 +56,4 @@ assets/fonts/_label_tmp_*/
 
 # scripts (hold for now; re-enable when releasing tooling)
 scripts/
+study/

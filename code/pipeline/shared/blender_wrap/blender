@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Timing wrap + inject vendored cycles_gpu.py (OptiX-first, CVD pin).
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(cd "$HERE/../.." && pwd)"
+REAL="${WHITEBOX_BLENDER_REAL:-${BLENDER:-blender}}"
+TIMES="${WHITEBOX_BLENDER_TIMES:-$PWD/blender_times.tsv}"
+FORCE_PY="${WHITEBOX_CYCLES_GPU_PY:-$ROOT/agent/tools/cycles_gpu.py}"
+args=("$@")
+joined="${args[*]}"
+kind=other
+is_final=0
+is_mid=0
+if [[ "$joined" == *'whitemodel'* || "$joined" == *'_final_bl'* || "$joined" == *'/final.py'* \
+   || "$joined" == *' final.py'* || "$joined" == *'frames/frame'* || "$joined" == *'/frames/'* \
+   || "$joined" == *'orbit/orbit'* ]]; then
+  is_final=1
+fi
+if [[ "$joined" == *' -a'* || "$joined" == *' -a '* || "$joined" == *'-a '* \
+   || "$joined" == *'--render-anim'* || "$joined" == *'animation=True'* ]]; then
+  is_final=1
+fi
+if [[ "$joined" == *'look_'* || "$joined" == *'_views_bl'* || "$joined" == *'/views.py'* \
+   || "$joined" == *' views.py'* || "$joined" == *'write_still'* || "$joined" == *'preview'* ]]; then
+  is_mid=1
+fi
+for a in "${args[@]}"; do
+  case "$a" in
+    *_views_bl.py|*views.py|*check.py|*bench.py) is_mid=1 ;;
+    *_final_bl.py|*final.py|*render_final*.py) is_final=1 ;;
+    *render*.py) [[ $is_final -eq 0 && $is_mid -eq 0 ]] && is_mid=1 ;;
+  esac
+done
+if [[ "$joined" == *'ops.render'* || "$joined" == *'bpy.ops.render'* ]]; then
+  [[ $is_final -eq 0 ]] && is_mid=1
+fi
+if [[ $is_final -eq 1 ]]; then kind=render_final
+elif [[ $is_mid -eq 1 ]]; then kind=render_mid
+fi
+new_args=(); injected_head=0; i=0
+while [[ $i -lt ${#args[@]} ]]; do
+  a="${args[$i]}"
+  if [[ $injected_head -eq 0 && ( "$a" == "-P" || "$a" == "--python" || "$a" == "--python-expr" || "$a" == "--python-text" ) ]]; then
+    new_args+=(-P "$FORCE_PY"); injected_head=1
+  fi
+  new_args+=("$a"); i=$((i + 1))
+done
+[[ $injected_head -eq 0 ]] && new_args+=(-P "$FORCE_PY")
+new_args+=(-P "$FORCE_PY")
+mkdir -p "$(dirname "$TIMES")" 2>/dev/null || true
+t0_iso=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+now() {
+  if [[ -n "${EPOCHREALTIME:-}" ]]; then printf '%s' "$EPOCHREALTIME"
+  else python3 -c 'import time; print(f"{time.perf_counter():.6f}")'; fi
+}
+t0=$(now)
+set +e
+"$REAL" "${new_args[@]}"
+rc=$?
+set -e
+t1=$(now)
+dur=$(python3 -c 'import sys; print(f"{float(sys.argv[1])-float(sys.argv[2]):.3f}")' "$t1" "$t0")
+printf '%s\t%s\t%s\t%d\t%s\n' "$t0_iso" "$dur" "$kind" "$rc" "$joined" >> "$TIMES"
+exit "$rc"

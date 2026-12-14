@@ -1,0 +1,24 @@
+# Applied by run_headless.sh / setup defaults.
+# Also mirrored into ~/.dsh/profiles/headless/cordis.patch.yml for bare `dsh headless`.
+#
+# Goals:
+# - Survive DeepSeek 503 / rate-limit longer (default is only 5 retries / ~10s max delay)
+# - Allow long Blender foreground commands (default bash sandbox timeout is 60s)
+
+- id: llm-deepseek
+  config:
+    # DeepSeek Messages: off | low | high | max (plugin default is already high; pin explicitly)
+    thinking: enabled
+    reasoningEffort: high
+    retryPolicy:
+      mode: normal
+      maxRetries: 20
+      retryableCodes: [EMPTY_RESPONSE, RATE_LIMIT, SERVER, TIMEOUT, TRANSPORT]
+      backoff:
+        initialDelayMs: 2000
+        maxDelayMs: 60000
+        jitterRatio: 0.2
+
+- id: bash-sandbox
+  config:
+    timeoutMs: 600000

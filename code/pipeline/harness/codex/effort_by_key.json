@@ -1,0 +1,8 @@
+{
+  "comment": "Force OpenRouter reasoning.effort by OPENROUTER_API_KEY prefix (first 16 chars after sk-or-v1-). Overrides Codex/defaults so medium/low slots are reliable.",
+  "prefixes": {
+    "fdd42595c74f335c": "medium",
+    "3add8bfed58caaaf": "medium",
+    "96beb66996160ed8": "low"
+  }
+}

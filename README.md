@@ -26,13 +26,14 @@ from Film Shots
 
 - **[2026.11]** **MAVEBench** is released: annotations ([`yfChang/MAVE`](https://huggingface.co/datasets/yfChang/MAVE)) and gated film media ([`yfChang/MAVE-film`](https://huggingface.co/datasets/yfChang/MAVE-film)).
 - **[2026.11]** Paper is available on [arXiv](https://arxiv.org/abs/2611.22464).
-- **[2026.11]** Repository is online. Code, MAVEBench, and MAVEData-3K will be released soon.
+- **[2026.12]** Code is released (`code/pipeline`, `code/just_agent`, `code/eval`). See [`AGENTS.md`](./AGENTS.md).
+- **[2026.11]** Repository is online. MAVEData-3K will be released later.
 
 ## 📌 Release Status
 
 - ✅ ~~Paper ([arXiv](https://arxiv.org/abs/2611.22464))~~
 - ✅ ~~Project page ([GitHub Pages](https://yfChang-cv.github.io/MAVE/))~~
-- [ ] Code of MAVE (**public**, coming soon)
+- ✅ ~~Code of MAVE (**public** — [`code/`](./code) · setup [`AGENTS.md`](./AGENTS.md))~~
 - ✅ ~~MAVEBench (**public** annotations [`yfChang/MAVE`](https://huggingface.co/datasets/yfChang/MAVE) · gated film [`yfChang/MAVE-film`](https://huggingface.co/datasets/yfChang/MAVE-film) · eval [`code/eval/`](./code/eval))~~
 - [ ] MAVEData-3K (**coming soon**)
 
@@ -75,7 +76,7 @@ MAVE reconstructs editable blockouts in three stages:
 2. **Agentic Modeling** — construct named, editable scene primitives under observation constraints  
 3. **Evidence-Based Verification** — report depth conflicts, missing coverage, and human–environment inconsistencies for refinement  
 
-Installation and inference: [`code/pipeline/README.md`](./code/pipeline/README.md).
+Installation and inference: [`AGENTS.md`](./AGENTS.md) (agent-oriented setup) · [`code/pipeline/README.md`](./code/pipeline/README.md).
 
 ## 🎬 Qualitative Comparison
 
@@ -189,6 +190,6 @@ For questions about MAVE, MAVEBench, or MAVEData-3K, please open an [issue](http
 
 ## 📄 License
 
-- **Code** — will be released under an open-source license (to be announced).  
+- **Code** — [MIT](./LICENSE) ([`code/`](./code): pipeline, just_agent, eval).  
 - **Our annotations** — [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).  
 - **Film source media** — copyright remains with the original rights holders; distributed only via Hugging Face gated access for approved research use.

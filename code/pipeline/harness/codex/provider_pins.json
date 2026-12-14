@@ -1,0 +1,39 @@
+{
+  "comment": "Pin OpenRouter to official vendors; allow_fallbacks=false. reasoning_effort=high for all. Chinese models use vendor endpoints only.",
+  "defaults": {
+    "allow_fallbacks": false,
+    "reasoning_effort": "high"
+  },
+  "models": {
+    "gpt-6.1-sol": {
+      "slug": "openai/gpt-6.1-sol",
+      "only": ["openai"]
+    },
+    "deepseek-v4.1-flash-1017": {
+      "slug": "deepseek/deepseek-v4.1-flash-1017",
+      "only": ["deepseek"]
+    },
+    "kimi-k3.1-pro": {
+      "slug": "moonshotai/kimi-k3.1-pro",
+      "only": ["moonshotai/mxfp4"]
+    },
+    "glm-5.3-flash": {
+      "slug": "z-ai/glm-5.3-flash",
+      "only": ["z-ai/fp8"]
+    },
+    "claude-opus-5.5": {
+      "slug": "anthropic/claude-opus-5.5",
+      "only": ["anthropic"],
+      "cache_control": { "type": "ephemeral", "ttl": "1h" }
+    },
+    "claude-sonnet-5.5": {
+      "slug": "anthropic/claude-sonnet-5.5",
+      "only": ["anthropic"],
+      "cache_control": { "type": "ephemeral", "ttl": "1h" }
+    },
+    "grok-4.7": {
+      "slug": "x-ai/grok-4.7",
+      "only": ["xai"]
+    }
+  }
+}

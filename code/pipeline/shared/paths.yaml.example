@@ -1,0 +1,12 @@
+# Copy to paths.yaml and fill absolute paths for your machine.
+root: /path/to/MAVE/code/pipeline
+wb_python: /path/to/conda_envs/whitebox/bin/python
+blender_real: /path/to/blender/blender
+dsh_bin: /path/to/dsh   # only needed for --harness dsh
+data_gt50: /path/to/prepared_data   # folders with data_ready.json
+videos_json: ""   # optional; required for just_agent unless --videos-json is passed
+# fill_prompt: /path/to/fill_prompt.py   # optional; just_agent has inline placeholder fill
+out_root: /path/to/MAVE/outputs/mave
+out_root_pfs: /path/to/MAVE/outputs/mave
+out_root_dev: /path/to/MAVE/outputs/mave_dev
+keys_root: /path/to/MAVE/code/pipeline/config/keys

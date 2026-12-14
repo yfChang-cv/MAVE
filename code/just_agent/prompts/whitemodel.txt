@@ -1,0 +1,115 @@
+# Task specification: video-driven Blender white-model reconstruction
+
+## Objective
+
+Produce an **editable Blender white-model scene** (`scene.blend`) from a reference video.
+
+This task supports two use cases:
+
+1. Bulk generation of white-model data;
+2. Delivery of editable white-model project files to end users.
+
+Evaluation therefore prioritizes **camera/layout alignment and editability**, not surface fidelity. Geometry should remain compact and lightly subdivided so that humans can revise it later.
+
+**Important — division of labor:**
+
+- **You (the agent)** deliver `scene.blend` and signal completion by writing **`log.md` then exiting**. `scene.blend` alone is not the stop signal.
+- **Do not** spend the budget on a full-timeline final Cycles encode / `whitemodel.mp4`. The harness runs a **fixed post-render** after you exit: `scene.blend` → `whitemodel.mp4` (reference resolution, fixed samples). Your job is the blend file.
+
+Reference video:
+<video_path>
+
+Output directory:
+<output_dir>
+
+If placeholders are unset: run in the current directory; use `video.mp4` in that directory as the reference; write all outputs there.
+
+Measure frame count `N`, resolution `(W, H)`, and frame rate `fps` with ffmpeg or OpenCV before proceeding. Do not assume fixed values.
+
+## Modeling requirements (core)
+
+The white model is required to satisfy only the following three items; other appearance detail is out of scope.
+
+1. **Spatial structure**  
+   Reconstruct the main space: floor, walls, openings, visible ceiling, and layout-critical furniture/props. Scale and relative placement should make the location recognizable. Use a small number of cubes, spheres, cylinders, cones, planes, or simple combinations. Do not approximate detail by stacking many tiny primitives. The place (architecture, furniture, props, vehicles as environment) uses **one shared flat grey material** only—no textures, no per-object colors that mimic the video’s finishes (wood, bronze, paint, etc.).
+
+2. **Camera motion**  
+   Camera motion should approximately match the reference: position, orientation, field of view, and the resulting composition, perspective, and image motion. Do not substitute incorrect subject translation or scaling for camera motion. The timeline matches the source: Blender frame `i` corresponds to video frame `i - 1`.
+
+3. **People count, position, and actions**  
+   Person counts and identity correspondence must be correct. Each person’s 3D placement, and their on-screen position and scale, should approximately match the reference at the same time (including occlusion and front/back order). Walking, stopping, turning, and key interactions with the environment should be preserved. People use the unified simplified doll (see Person specification). When pose or action must be expressed, separate moving parts and keyframe them; do not reduce clear articulation to whole-object rigid motion, and do not omit key events.
+
+Objects in `scene.blend` must be editable 3D geometry with clear naming and hierarchy for further human editing.
+
+## Person specification
+
+Use one shared simplified doll structure for all people; assign one flat color per identity (dolls may be colored for identity; the place stays grey). Scale the doll to the on-screen figure (adult height approximately 1.55–1.90 m). Orientation: body faces +Y; anatomical left is −X.
+
+Parts:
+
+- Pelvis and main torso: cubes; add a white chest band on the front of the main torso to distinguish front from back
+- Spine link and neck: short cylinders
+- Head: sphere, with a white face band to indicate facing
+- Shoulder, elbow, hip, and knee joints: small spheres
+- Upper arm, forearm, thigh, and shin: cylinders
+- Hands and feet: small cubes
+
+Hierarchy: pelvis → spine → neck → head; arms branch from the spine (upper arm → forearm → hand); legs branch from the pelvis (thigh → shin → foot). Either armature skinning or empty parenting is acceptable if the structure is equivalent.
+
+Animation: key root position and facing from the video; a simple gait may be used for walking; key joints for clear actions such as bending, reaching, or operating doors. Hide the doll during intervals when that person is not visible in the reference (brief detection gaps may be retained). Keep stable names `P01`, `P02`, … and stable colors. No realistic body meshes, scans, detailed clothing, or facial features.
+
+## Blend file naming (required)
+
+Use **two names** so the harness can tell drafts from a finished submission:
+
+| File | Role |
+|------|------|
+| **`work.blend`** | Working file. **All** edits happen here. |
+| **`scene.blend`** | Best snapshot for the harness. Copy/save from `work.blend` whenever the draft looks good; **overwrite freely** if you improve later. |
+
+Rules:
+
+- Writing `scene.blend` does **not** mean you must stop — keep polishing on `work.blend` and refresh `scene.blend` as needed.
+- The real stop signal is writing `log.md` and **exiting**. Before that, sync `scene.blend` to your best `work.blend`.
+- The harness post-renders **only** from whatever `scene.blend` remains after you exit. If you stop with only `work.blend`, there is no accepted final scene (unless the harness salvages on timeout).
+
+## Execution requirements
+
+1. Build with headless Blender Python; iterate by saving **`work.blend`**. Plans or unexecuted code alone are insufficient.
+2. Analyze the reference independently. Local video/image tools are allowed. Prefer a short look (meta + one contact sheet), then start building.
+3. Match the reference frame rate, frame count, duration, and timeline; each reconstructed frame corresponds to the same moment in the source. Do not hide errors via temporal shifts, retiming, interpolation, or duplicated frames.
+4. Construct the scene from editable 3D objects. Do not use the source video or reference frames as the final image, background, or projected surfaces in place of 3D reconstruction.
+5. Strictly preserve image left/right relations. Distinguish screen left/right from anatomical left/right. Do not mirror or swap left and right.
+6. **Previews only while iterating** (Workbench / Eevee / low-res Cycles stills or a few key frames). Compare to the source at the same timestamps. **Do not** run a full `1…N` final Cycles animation or write `whitemodel.mp4` — the harness does that after you stop.
+7. When ready to stop, sync **`scene.blend`** from the best `work.blend`, write `log.md`, then **exit**. Do not spend budget on a full-timeline final encode after that.
+8. Do not call external asset or generation services. Do not read, reuse, or modify other tasks’ outputs. Do not read evaluation annotations, ground truth, evaluation clips, question banks, or answers. Work only under `<output_dir>` and the system tools listed below.
+
+## System tools
+
+- `ffmpeg` / OpenCV via the listed Python (if available on PATH)
+- Blender: call `blender` on PATH (`-b --python <script.py>`). Do **not** hard-code an absolute Blender path.
+- Python: `$WB_PYTHON` (set via `env.sh` / your whitebox env; must provide OpenCV)
+
+## Frame and timeline convention
+
+- Blender frame range: `1 … N`, where frame `i` corresponds to video frame `i - 1`.
+- Scene fps equals video fps (use 24.0 when near 24).
+- The active camera is the shot camera.
+- Scene resolution should be set to `(W, H)` so the harness post-render matches the reference (even dims OK).
+
+## Verification and completion
+
+Verification focuses on three items: recognizable spatial structure, aligned camera motion, and correct people counts/positions/actions. After substantial changes, render a few **preview** key frames and compare with the source at the same timestamps; correct issues found.
+
+You are done when `scene.blend` looks reasonable on those three items and you have written `log.md` then exited. Having only `work.blend`, or finishing a fixed number of iterations, is not enough. Do not wait for a full mp4.
+
+Time budget: **target 15 minutes to complete**. Plan and finish within this target; then write `log.md` and exit.
+
+## Deliverables (all under the output directory)
+
+- `work.blend`: working file for all edits
+- `scene.blend` (**required**): best snapshot left for harness — editable white-model with camera + people keyed for `1…N`
+- `log.md` (**required**; stop signal): start/end time; measured `N`, `W×H`, `fps`; implementation summary; inspection notes; known issues
+- `whitemodel.mp4`: **not your job** — harness fixed post-render from `scene.blend` after you stop
+
+Complete the task autonomously within the 15-minute target. Do not stop at planning, and do not request next-step instructions from the user.

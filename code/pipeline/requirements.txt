@@ -1,0 +1,10 @@
+# Host Python for prepare / runners (Blender has its own bpy).
+numpy
+scipy
+opencv-python
+torch
+transformers
+safetensors
+tqdm
+Pillow
+PyYAML

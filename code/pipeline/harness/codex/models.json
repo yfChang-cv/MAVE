@@ -1,0 +1,27 @@
+{
+  "models": [
+    "openai/gpt-6.1-sol",
+    "deepseek/deepseek-v4.1-flash-1017",
+    "moonshotai/kimi-k3.1-pro",
+    "z-ai/glm-5.3-flash",
+    "anthropic/claude-opus-5.5",
+    "anthropic/claude-sonnet-5.5",
+    "x-ai/grok-4.7"
+  ],
+  "aliases": {
+    "gpt-6.1-sol": "openai/gpt-6.1-sol",
+    "deepseek-v4.1-flash-1017": "deepseek/deepseek-v4.1-flash-1017",
+    "kimi-k3.1-pro": "moonshotai/kimi-k3.1-pro",
+    "glm-5.3-flash": "z-ai/glm-5.3-flash",
+    "claude-opus-5.5": "anthropic/claude-opus-5.5",
+    "claude-sonnet-5.5": "anthropic/claude-sonnet-5.5",
+    "grok-4.7": "x-ai/grok-4.7"
+  },
+  "defaults": {
+    "reasoning_effort": "high",
+    "allow_fallbacks": false,
+    "openrouter_via_proxy": "http://127.0.0.1:8787/api/v1"
+  },
+  "provider_pins": "provider_pins.json",
+  "note": "Codex uses model_reasoning_effort=high; OpenRouter provider.only comes from local inject proxy (proxy.py + provider_pins.json)."
+}
