@@ -173,14 +173,11 @@ MAVE/
 If you find MAVE useful, please cite:
 
 ```bibtex
-@misc{chang2026mavereconstructingeditable3d,
-      title={MAVE: Reconstructing Editable 3D Blockouts from Film Shots}, 
-      author={Yifan Chang and Jian Yang and Jiangnan Shao and Xiaofeng Wang and Zhaoxin Fan and Renjing Xu and Ming Lu and Xingang Wang and Zheng Zhu},
-      year={2026},
-      eprint={2611.22464},
-      archivePrefix={arXiv},
-      primaryClass={cs.CV},
-      url={https://arxiv.org/abs/2611.22464}, 
+@article{chang2026mave,
+  title={MAVE: Reconstructing Editable 3D Blockouts from Film Shots},
+  author={Chang, Yifan and Yang, Jian and Shao, Jiangnan and Wang, Xiaofeng and Fan, Zhaoxin and Xu, Renjing and Lu, Ming and Wang, Xingang and Zhu, Zheng},
+  journal={arXiv preprint arXiv:2611.22464},
+  year={2026}
 }
 ```
 
